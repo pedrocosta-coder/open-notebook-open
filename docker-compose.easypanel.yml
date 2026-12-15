@@ -1,0 +1,22 @@
+# Deploy da Open (single-container: app + SurrealDB embutido).
+# Segredos NÃO ficam aqui — são definidos como variáveis no painel do EasyPanel.
+services:
+  open_notebook:
+    build:
+      context: .
+      target: single
+    environment:
+      - OPEN_NOTEBOOK_ENCRYPTION_KEY=${OPEN_NOTEBOOK_ENCRYPTION_KEY}
+      - OPEN_NOTEBOOK_PASSWORD=${OPEN_NOTEBOOK_PASSWORD}
+      - SURREAL_USER=root
+      - SURREAL_PASSWORD=${SURREAL_PASSWORD}
+      - SURREAL_NAMESPACE=open_notebook
+      - SURREAL_DATABASE=production
+    volumes:
+      - notebook_data:/app/data
+      - surreal_data:/mydata
+    restart: always
+
+volumes:
+  notebook_data:
+  surreal_data:
