@@ -12,6 +12,10 @@ services:
       - SURREAL_PASSWORD=${SURREAL_PASSWORD}
       - SURREAL_NAMESPACE=open_notebook
       - SURREAL_DATABASE=production
+      # Browser usa caminho relativo /api (proxy same-origin do Next → API interna).
+      # Evita expor a porta 5055 e problemas de CORS.
+      - API_URL=/api
+      - INTERNAL_API_URL=http://localhost:5055
     volumes:
       - notebook_data:/app/data
       - surreal_data:/mydata
