@@ -16,6 +16,9 @@ services:
       # Evita expor a porta 5055 e problemas de CORS.
       - API_URL=/api
       - INTERNAL_API_URL=http://localhost:5055
+      # OCR para PDFs escaneados (leis/decretos). Stack de ML pesado:
+      # o primeiro start baixa modelos e o OCR é lento sem GPU.
+      - OPEN_NOTEBOOK_ENABLE_DOCLING=true
     volumes:
       - notebook_data:/app/data
       - surreal_data:/mydata
