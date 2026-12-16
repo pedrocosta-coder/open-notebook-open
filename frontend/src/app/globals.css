@@ -447,3 +447,16 @@
     list-style-type: decimal;
   }
 }
+
+/* ── Fix de layout: a barra lateral não deve transbordar em telas de pouca
+   altura. O conteúdo da sidebar (menu + rodapé Tema/Idioma/Sair) pode ultrapassar
+   a altura da viewport; sem isto, o container rola e empurra o conteúdo para
+   cima, criando um vazio no rodapé e escondendo o título do caderno. O menu
+   passa a rolar por dentro. Regra fora de @layer para vencer os utilitários. */
+.app-sidebar {
+  overflow: hidden;
+}
+.app-sidebar nav {
+  overflow-y: auto;
+  min-height: 0;
+}
