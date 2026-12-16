@@ -12,7 +12,7 @@ você bate o olho e sabe exatamente o que precisa proteger.
 
 ## Princípio: fork mínimo
 
-Apenas **11 arquivos** foram alterados em relação ao original. Quanto menos
+Poucos arquivos foram alterados em relação ao original (o gerador de Excel da seção 5 fica quase todo no n8n, fora do código). Quanto menos
 muda, mais fácil atualizar. **Não aumente essa lista sem necessidade** — recursos
 novos devem ir por fora (ex.: n8n), não dentro do código.
 
@@ -39,6 +39,14 @@ gerar conflito num `merge`. Se o conflito desfizer sua marca, reaplique os valor
 | Arquivo | O que mudamos |
 |---|---|
 | `prompts/chat/system.jinja` | Grounding estrito: a IA só responde com base nas fontes e cita de onde tirou |
+
+### UX e funcionalidades (frontend)
+
+| Arquivo | O que mudamos |
+|---|---|
+| `frontend/src/app/(dashboard)/notebooks/components/NotebookHeader.tsx` | Cabeçalho enxuto: só o nome do caderno (removidas descrição e datas, fonte menor) |
+| `frontend/src/app/(dashboard)/notebooks/components/ChatColumn.tsx` | Esconde do professor o indicador de Context (tokens/chars) e o seletor de Modelo |
+| `frontend/src/components/sources/SourceCard.tsx` | Botão "Gerar Excel" no menu (⋮) da fonte concluída → chama o fluxo n8n (ver seção 5) |
 
 ---
 
@@ -95,7 +103,43 @@ Ao recriar o serviço, lembre-se delas:
 - `INTERNAL_API_URL=http://localhost:5055`
 - `OPEN_NOTEBOOK_ENABLE_DOCLING=true` (liga o OCR; o motor de processamento é
   escolhido na tela Configurações → "Simples" p/ texto, "Docling" p/ escaneado)
+- `NEXT_PUBLIC_EXCEL_WEBHOOK_URL` (opcional; sobrescreve a URL do webhook do botão
+  "Gerar Excel" — ver seção 5. Se não setar, usa o padrão no código. É build-time:
+  mudar exige redeploy)
 
 ### Modelos de IA (configurados na tela Modelos do app, não no Git)
 - Chat / Contexto Grande / Transformação: `gpt-6.1-terra`
 - Embedding: `text-embedding-3-small`
+
+---
+
+## 5. Integração: fonte → Excel (botão "Gerar Excel", via n8n)
+
+Gera uma planilha Excel a partir de uma fonte (ex.: orçamento em PDF), **sem peso no
+fork**: o botão é mínimo e todo o processamento fica no n8n.
+
+**No fork (frontend) — já registrado na seção 1:**
+- `SourceCard.tsx` → item **"Gerar Excel"** no menu (⋮) de cada fonte concluída. Ao
+  clicar, abre o webhook do n8n passando o ID da fonte: `<webhook>?source_id=<id>`.
+- URL do webhook: constante `EXCEL_WEBHOOK_URL`, sobrescrevível pela env
+  `NEXT_PUBLIC_EXCEL_WEBHOOK_URL`. Padrão:
+  `https://automacao-n8n.ml4nta.easypanel.host/webhook/orcamento-excel`
+
+**No n8n (fora do Git — workflow "Fonte Open Notebook → Excel (botão)"):**
+1. **Webhook (GET)** recebe `source_id`.
+2. **HTTP GET** `https://automacao-open-notebook.ml4nta.easypanel.host/api/sources/{source_id}`
+   com header **`Authorization: Bearer <OPEN_NOTEBOOK_PASSWORD>`** (credencial Header
+   Auth) → lê o campo `full_text`.
+   - ⚠️ Usa o **domínio público + `/api`** (o frontend faz proxy para a API). O host
+     interno `open-notebook:5055` **não** resolve na rede do EasyPanel.
+3. **OpenAI** (`gpt-5.6-sol`, **sem** `temperature`) extrai a tabela em JSON.
+4. **Code** → linhas; **Convert to File** → `.xlsx`; **Respond to Webhook** (binary +
+   header `Content-Disposition: attachment`) → o navegador baixa `orcamento.xlsx`.
+
+**Armadilhas que já custaram tempo (para não repetir):**
+- `gpt-5.6-sol` **não** aceita `temperature: 0` (só o padrão).
+- O valor da credencial Header Auth tem que ser `Bearer ` + senha (com espaço). Só a
+  senha dá "Invalid authorization header format".
+- O workflow precisa estar **Active** (URL `/webhook/...`, não `/webhook-test/...`).
+- O arquivo `.srt`/`.vtt` e links de streaming (HLS) **não** entram como fonte; o PDF
+  precisa ter texto (senão, OCR).
