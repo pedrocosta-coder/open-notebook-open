@@ -22,7 +22,8 @@ import {
   CheckCircle,
   AlertTriangle,
   Loader2,
-  Unlink
+  Unlink,
+  FileSpreadsheet
 } from 'lucide-react'
 import { useSourceStatus } from '@/lib/hooks/use-sources'
 import { useTranslation } from '@/lib/hooks/use-translation'
@@ -44,6 +45,12 @@ interface SourceCardProps {
   contextMode?: ContextMode
   onContextModeChange?: (mode: ContextMode) => void
 }
+
+// White-label Open: webhook do n8n que gera a planilha Excel a partir de uma fonte.
+// Configurável por NEXT_PUBLIC_EXCEL_WEBHOOK_URL; o padrão aponta para o fluxo da Open.
+const EXCEL_WEBHOOK_URL =
+  process.env.NEXT_PUBLIC_EXCEL_WEBHOOK_URL ||
+  'https://automacao-n8n.ml4nta.easypanel.host/webhook/orcamento-excel'
 
 const SOURCE_TYPE_ICONS = {
   link: ExternalLink,
@@ -235,6 +242,14 @@ function SourceCardImpl({
     }
   }
 
+  // Abre o fluxo n8n que lê esta fonte pela API do Open Notebook e devolve o .xlsx.
+  const handleGenerateExcel = () => {
+    window.open(
+      `${EXCEL_WEBHOOK_URL}?source_id=${encodeURIComponent(source.id)}`,
+      '_blank'
+    )
+  }
+
   const isProcessing: boolean = currentStatus === 'new' || currentStatus === 'running' || currentStatus === 'queued'
   const isFailed: boolean = currentStatus === 'failed'
   const isCompleted: boolean = currentStatus === 'completed'
@@ -391,6 +406,21 @@ function SourceCardImpl({
                   >
                     <RefreshCw className="h-4 w-4 mr-2" />
                     {t('sources.refreshContent')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+
+              {isCompleted && (
+                <>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleGenerateExcel()
+                    }}
+                  >
+                    <FileSpreadsheet className="h-4 w-4 mr-2" />
+                    Gerar Excel
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
