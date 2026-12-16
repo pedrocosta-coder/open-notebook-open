@@ -1,6 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
 import { useNotebookChat } from '@/lib/hooks/use-notebook-chat'
 import { useNotes } from '@/lib/hooks/use-notes'
 import { ChatPanel } from '@/components/sources/ChatPanel'
@@ -32,39 +31,6 @@ export function ChatColumn({ notebookId, contextSelections, sources, sourcesLoad
     contextSelections
   })
 
-  // Calculate context stats for indicator
-  const contextStats = useMemo(() => {
-    let sourcesInsights = 0
-    let sourcesFull = 0
-    let notesCount = 0
-
-    // Count sources by mode
-    sources.forEach(source => {
-      const mode = contextSelections.sources[source.id]
-      if (mode === 'insights') {
-        sourcesInsights++
-      } else if (mode === 'full') {
-        sourcesFull++
-      }
-    })
-
-    // Count notes that are included (not 'off')
-    notes.forEach(note => {
-      const mode = contextSelections.notes[note.id]
-      if (mode === 'full') {
-        notesCount++
-      }
-    })
-
-    return {
-      sourcesInsights,
-      sourcesFull,
-      notesCount,
-      tokenCount: chat.tokenCount,
-      charCount: chat.charCount
-    }
-  }, [sources, notes, contextSelections, chat.tokenCount, chat.charCount])
-
   // Show loading state while sources/notes are being fetched
   if (sourcesLoading || notesLoading) {
     return (
@@ -91,6 +57,10 @@ export function ChatColumn({ notebookId, contextSelections, sources, sourcesLoad
     )
   }
 
+  // Note (white-label Open): the Context indicator (tokens/chars) and the model
+  // selector are hidden from the end user — they are not relevant to a teacher.
+  // The chat model is set via Settings → Models (default). We simply do not pass
+  // `onModelChange` or `notebookContextStats` so neither control renders.
   return (
     <ChatPanel
       title={t('chat.chatWithNotebook')}
@@ -101,7 +71,6 @@ export function ChatColumn({ notebookId, contextSelections, sources, sourcesLoad
       contextIndicators={null}
       onSendMessage={(message, modelOverride) => chat.sendMessage(message, modelOverride)}
       modelOverride={chat.currentSession?.model_override ?? chat.pendingModelOverride ?? undefined}
-      onModelChange={(model) => chat.setModelOverride(model ?? null)}
       sessions={chat.sessions}
       currentSessionId={chat.currentSessionId}
       onCreateSession={(title) => chat.createSession(title)}
@@ -109,7 +78,6 @@ export function ChatColumn({ notebookId, contextSelections, sources, sourcesLoad
       onUpdateSession={(sessionId, title) => chat.updateSession(sessionId, { title })}
       onDeleteSession={chat.deleteSession}
       loadingSessions={chat.loadingSessions}
-      notebookContextStats={contextStats}
       notebookId={notebookId}
     />
   )
