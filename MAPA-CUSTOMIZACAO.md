@@ -38,7 +38,7 @@ gerar conflito num `merge`. Se o conflito desfizer sua marca, reaplique os valor
 
 | Arquivo | O que mudamos |
 |---|---|
-| `prompts/chat/system.jinja` | Grounding estrito: a IA só responde com base nas fontes e cita de onde tirou |
+| `prompts/chat/system.jinja` | Grounding estrito: a IA só responde com base nas fontes e cita de onde tirou. Pode contar, somar e comparar o que está nas fontes (sem fatos externos); antes recusava contagens. ⚠️ Só conta o que está no contexto: fonte em resumo/trechos dá número errado |
 
 ### UX e funcionalidades (frontend)
 
